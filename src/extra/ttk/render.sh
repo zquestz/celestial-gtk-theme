@@ -315,8 +315,9 @@ emit_pkgindex() {
 # does 'package require ttk::theme::<name>', so every Tk app picks the theme
 # up with no per-application opt-in.
 #
-# Requires this directory on Tcl's auto_path: a system-wide install under
-# /usr/lib, or TCLLIBPATH for a per-user one.
+# Requires this directory on Tcl's auto_path: a system-wide install in the
+# folder the system's Tcl searches (/usr/lib on Linux), or TCLLIBPATH for a
+# per-user one.
 
 package ifneeded celestial::ttk 1.0 \
   [list source [file join $dir celestial.tcl]]

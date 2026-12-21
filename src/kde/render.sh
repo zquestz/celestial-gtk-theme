@@ -448,7 +448,7 @@ build_desktoptheme() {
   mkdir -p "${dest}"
   # No opaque/ variants: our surfaces are solid, so the normal files serve
   # both compositing states (Plasma falls back to them when opaque/ is absent)
-  cp -r "${DT_BASE}/widgets" "${DT_BASE}/dialogs" "${dest}/"
+  cp -R "${DT_BASE}/widgets" "${DT_BASE}/dialogs" "${dest}/"
 
   # Panel text needs light colors even on the light-bodied standard variants,
   # so standard bundles its color's dark scheme

@@ -46,19 +46,39 @@ as the dropdowns it opens, and Standard keeps those light.
 ```
 
 Installing as root places the themes in `/usr/lib/celestial-ttk`, which Tcl
-finds automatically. A per-user install goes to
-`~/.local/share/celestial-ttk`, which needs one extra step (see below).
+finds automatically. On the BSDs, the folder is `/usr/local/lib/celestial-ttk`
+(FreeBSD and DragonFly), `/usr/local/lib/tcl/celestial-ttk` (OpenBSD), or
+`/usr/pkg/lib/celestial-ttk` (NetBSD), where each system's Tcl looks. A
+per-user install goes to `~/.local/share/celestial-ttk`, which needs one extra
+step (see below).
 
 ### Per-user installs: TCLLIBPATH
 
 Tcl does not search any directory under `$HOME`, so a per-user install must be
-added to `TCLLIBPATH` somewhere the desktop session reads. A shell profile is
-not sufficient; applications launched from a menu never source it.
+added to `TCLLIBPATH` somewhere the desktop session reads. Shell startup files
+such as `~/.bashrc` are not reliable for this, since many login managers never
+read them. Installing as root avoids this step entirely.
+
+With systemd, GNOME, Plasma, and any desktop started from GDM read
+`environment.d`:
 
 ```ini
 # ~/.config/environment.d/celestial-ttk.conf
 TCLLIBPATH=/home/YOU/.local/share/celestial-ttk
 ```
+
+Other setups, such as Xfce, MATE, or Cinnamon started from LightDM or SDDM,
+and every desktop on the BSDs, need the variable exported from a file the
+login manager's X session reads: `~/.xprofile` with SDDM and most LightDM
+setups, `~/.xsessionrc` with LightDM on Debian, or `~/.xinitrc` with `startx`:
+
+```sh
+# In ~/.xinitrc, put this above the line that starts your desktop
+export TCLLIBPATH="$HOME/.local/share/celestial-ttk"
+```
+
+Plasma also runs the `.sh` scripts in `~/.config/plasma-workspace/env/` at
+login on any system, Wayland included, so the same line works in a file there.
 
 Log out and back in for this to take effect.
 

@@ -189,7 +189,7 @@ The installer automatically creates theme-specific XML property files for each i
 - **Cinnamon:** `cinnamon-background-properties/celestial-[theme].xml`
 - **Xfce:** Manual selection from file manager (no XML needed)
 
-After installation, backgrounds will appear automatically in your desktop environment's wallpaper settings, grouped by theme:
+After installation, backgrounds will appear automatically in your desktop environment's wallpaper settings (in Cinnamon, only after a system-wide install), grouped by theme:
 
 - "Aliz Abstract", "Aliz Canyon", "Aliz Cinnabar", "Aliz Temple", "Aliz Volcano" (from celestial-aliz.xml)
 - "Azul Abstract", "Azul Delta", "Azul Ice", "Azul Labradorite", "Azul Space" (from celestial-azul.xml)
@@ -231,7 +231,7 @@ Backgrounds are supported on:
 
 - **GNOME** - Appears in Settings > Background
 - **MATE** - Appears in System Settings > Appearance > Background
-- **Cinnamon** - Appears in System Settings > Backgrounds
+- **Cinnamon** - Appears in System Settings > Backgrounds after a system-wide install; after a user install, add a color's folder there with the **+** button, such as `~/.local/share/backgrounds/celestial/azul/`
 - **Xfce** - Manual selection from Settings Manager > Desktop > Background
 
 ## Contributing

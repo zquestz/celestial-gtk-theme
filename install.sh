@@ -1,37 +1,48 @@
 #! /usr/bin/env bash
-# shellcheck disable=SC2086,SC2001
+# shellcheck disable=SC2086
 # Celestial GTK Theme Installer
-# Version: 1.8.2
+# Version: 1.8.3
 
 ROOT_UID=0
 DEST_DIR=
 DESTDIR="${DESTDIR:-}"
 
+# System-wide installs go where the OS installs its desktop packages: /usr on
+# Linux, /usr/local on FreeBSD, OpenBSD and DragonFly, and /usr/pkg on NetBSD
+SYSTEM_NAME="$(uname -s)"
+case "${SYSTEM_NAME}" in
+  NetBSD) SYSTEM_PREFIX="/usr/pkg" ;;
+  *BSD|DragonFly) SYSTEM_PREFIX="/usr/local" ;;
+  *) SYSTEM_PREFIX="/usr" ;;
+esac
+
 # Destination directory
 if [ "$UID" -eq "$ROOT_UID" ]; then
-  DEST_DIR="/usr/share/themes"
-  GTKSV_DIR="/usr/share/gtksourceview-4/styles"
-  KVANTUM_DIR="/usr/share/Kvantum"
-  COLOR_SCHEMES_DIR="/usr/share/color-schemes"
-  PLASMA_LNF_DIR="/usr/share/plasma/look-and-feel"
-  PLASMA_THEME_DIR="/usr/share/plasma/desktoptheme"
-  AURORAE_DIR="/usr/share/aurorae/themes"
-  WALLPAPERS_DIR="/usr/share/wallpapers"
-  KONSOLE_DIR="/usr/share/konsole"
-  BG_DIR="/usr/share/backgrounds/celestial"
+  DEST_DIR="${SYSTEM_PREFIX}/share/themes"
+  GTKSV_DIR="${SYSTEM_PREFIX}/share/gtksourceview-4/styles"
+  KVANTUM_DIR="${SYSTEM_PREFIX}/share/Kvantum"
+  COLOR_SCHEMES_DIR="${SYSTEM_PREFIX}/share/color-schemes"
+  PLASMA_LNF_DIR="${SYSTEM_PREFIX}/share/plasma/look-and-feel"
+  PLASMA_THEME_DIR="${SYSTEM_PREFIX}/share/plasma/desktoptheme"
+  AURORAE_DIR="${SYSTEM_PREFIX}/share/aurorae/themes"
+  WALLPAPERS_DIR="${SYSTEM_PREFIX}/share/wallpapers"
+  KONSOLE_DIR="${SYSTEM_PREFIX}/share/konsole"
+  BG_DIR="${SYSTEM_PREFIX}/share/backgrounds/celestial"
   BG_PROPS_DIRS=(
-    "/usr/share/gnome-background-properties"
-    "/usr/share/mate-background-properties"
+    "${SYSTEM_PREFIX}/share/gnome-background-properties"
+    "${SYSTEM_PREFIX}/share/mate-background-properties"
+    # Cinnamon reads only this exact folder (cs_backgrounds.py hardcodes it),
+    # so its list goes here even on the BSDs
     "/usr/share/cinnamon-background-properties"
   )
-  GHOSTTY_DIR="/usr/share/ghostty/themes"
-  FOOT_DIR="/usr/share/foot/themes"
-  COPYQ_DIR="/usr/share/copyq/themes"
-  CURSORS_DIR="/usr/share/icons"
+  GHOSTTY_DIR="${SYSTEM_PREFIX}/share/ghostty/themes"
+  FOOT_DIR="${SYSTEM_PREFIX}/share/foot/themes"
+  COPYQ_DIR="${SYSTEM_PREFIX}/share/copyq/themes"
+  CURSORS_DIR="${SYSTEM_PREFIX}/share/icons"
   # Alacritty, Kitty, Zed, Halloy and Spotifast only read per-user config, so
   # a system-wide install stages their themes in the shared folder for users
   # to link or copy from. Sniffnet and Telegram open themes from anywhere.
-  SHARE_DIR="/usr/share/celestial"
+  SHARE_DIR="${SYSTEM_PREFIX}/share/celestial"
   ALACRITTY_DIR="${SHARE_DIR}/alacritty"
   KITTY_DIR="${SHARE_DIR}/kitty"
   ZED_DIR="${SHARE_DIR}/zed"
@@ -39,10 +50,15 @@ if [ "$UID" -eq "$ROOT_UID" ]; then
   SPOTIFAST_DIR="${SHARE_DIR}/spotifast"
   SNIFFNET_DIR="${SHARE_DIR}/sniffnet"
   TELEGRAM_DIR="${SHARE_DIR}/telegram"
-  # Tcl scans subdirectories of every auto_path entry for pkgIndex.tcl, and
-  # /usr/lib is always on auto_path, so this is found without pinning a Tcl
-  # version into the path.
-  TTK_DIR="/usr/lib/celestial-ttk"
+  # Tcl scans subdirectories of every auto_path entry for pkgIndex.tcl, so this
+  # is found without pinning a Tcl version into the path. The system lib folder
+  # is on auto_path (/usr/lib on Linux), but OpenBSD's Tcl leaves it out and
+  # searches /usr/local/lib/tcl instead.
+  if [[ "${SYSTEM_NAME}" == "OpenBSD" ]]; then
+    TTK_DIR="${SYSTEM_PREFIX}/lib/tcl/celestial-ttk"
+  else
+    TTK_DIR="${SYSTEM_PREFIX}/lib/celestial-ttk"
+  fi
 else
   DEST_DIR="$HOME/.themes"
   GTKSV_DIR="$HOME/.local/share/gtksourceview-4/styles"
@@ -81,7 +97,7 @@ fi
 # SDDM themes only exist system-wide - the greeter runs before any user
 # session - so a live install needs root; non-root runs may stage them into
 # a package with DESTDIR
-SDDM_THEME_DIR="/usr/share/sddm/themes"
+SDDM_THEME_DIR="${SYSTEM_PREFIX}/share/sddm/themes"
 
 REO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_DIR="${REO_DIR}/src"
@@ -93,7 +109,7 @@ THEME_VARIANTS=('-sea' '-aliz' '-azul' '-pueril')
 SHELL_VERSION=""
 
 usage() {
-  printf "%s\n" "Celestial GTK Theme Installer v1.8.2"
+  printf "%s\n" "Celestial GTK Theme Installer v1.8.3"
   printf "%s\n" "Usage: $0 [OPTIONS...]"
   printf "\n%s\n" "OPTIONS:"
   printf "  %-25s%s\n" "-d, --dest DIR" "Destination directory (Default: ${DEST_DIR})"
@@ -123,6 +139,12 @@ usage() {
   printf "  %-25s%s\n" "-h, --help" "Show this help"
 }
 
+# Uppercase a word's first letter, so sea becomes Sea. GNU sed's \u does this
+# too, but BSD sed prints it as a literal u.
+capitalize() {
+  printf '%s%s\n' "$(printf '%s' "${1:0:1}" | tr '[:lower:]' '[:upper:]')" "${1:1}"
+}
+
 # Copying files
 install() {
   local dest="${1}"
@@ -135,11 +157,11 @@ install() {
   local color_cap=""
 
   if [[ -n "${theme}" ]]; then
-    theme_cap="-$(echo "${theme#-}" | sed 's/.*/\u&/')"
+    theme_cap="-$(capitalize "${theme#-}")"
   fi
 
   if [[ -n "${color}" ]]; then
-    color_cap="-$(echo "${color#-}" | sed 's/.*/\u&/')"
+    color_cap="-$(capitalize "${color#-}")"
   fi
 
   local themedir="${DESTDIR}${dest}/${name}${theme_cap}${color_cap}"
@@ -180,39 +202,39 @@ install() {
   # Install GNOME Shell Theme
   mkdir -p                                                                            "${themedir}/gnome-shell"
   cd "${SRC_DIR}/gnome-shell" || return
-  cp -r pad-osd.css                                                                   "${themedir}/gnome-shell"
-  cp -r icons                                                                         "${themedir}/gnome-shell"
-  cp -r ./*.svg                                                                       "${themedir}/gnome-shell"
-  cp -r common-assets                                                                 "${themedir}/gnome-shell/assets"
-  cp -r "assets${ELSE_DARK}"/*.svg                                                    "${themedir}/gnome-shell/assets"
-  cp -r "${SHELL_VERSION}/gnome-shell${theme}${ELSE_DARK}.css"                        "${themedir}/gnome-shell/gnome-shell.css"
+  cp -R pad-osd.css                                                                   "${themedir}/gnome-shell"
+  cp -R icons                                                                         "${themedir}/gnome-shell"
+  cp -R ./*.svg                                                                       "${themedir}/gnome-shell"
+  cp -R common-assets                                                                 "${themedir}/gnome-shell/assets"
+  cp -R "assets${ELSE_DARK}"/*.svg                                                    "${themedir}/gnome-shell/assets"
+  cp -R "${SHELL_VERSION}/gnome-shell${theme}${ELSE_DARK}.css"                        "${themedir}/gnome-shell/gnome-shell.css"
 
   cd "${SRC_DIR}/gnome-shell/theme-assets" || return
-  cp -r "checkbox${theme}.svg"                                                        "${themedir}/gnome-shell/assets/checkbox.svg"
-  cp -r "more-results${theme}.svg"                                                    "${themedir}/gnome-shell/assets/more-results.svg"
-  cp -r "toggle-on${theme}${ELSE_DARK}.svg"                                           "${themedir}/gnome-shell/assets/toggle-on.svg"
+  cp -R "checkbox${theme}.svg"                                                        "${themedir}/gnome-shell/assets/checkbox.svg"
+  cp -R "more-results${theme}.svg"                                                    "${themedir}/gnome-shell/assets/more-results.svg"
+  cp -R "toggle-on${theme}${ELSE_DARK}.svg"                                           "${themedir}/gnome-shell/assets/toggle-on.svg"
 
   # Install GTK+ 2.0 Theme
   mkdir -p                                                                            "${themedir}/gtk-2.0"
   cd "${SRC_DIR}/gtk-2.0" || return
-  cp -r {apps.rc,main.rc,panel.rc,xfce-notify.rc}                                     "${themedir}/gtk-2.0"
-  cp -r "gtkrc${theme}${color}"                                                       "${themedir}/gtk-2.0/gtkrc"
-  cp -r "assets${theme}${ELSE_DARK}"                                                  "${themedir}/gtk-2.0/assets"
-  cp -r "menubar-toolbar${ELSE_DARK}.rc"                                              "${themedir}/gtk-2.0/menubar-toolbar.rc"
+  cp -R {apps.rc,main.rc,panel.rc,xfce-notify.rc}                                     "${themedir}/gtk-2.0"
+  cp -R "gtkrc${theme}${color}"                                                       "${themedir}/gtk-2.0/gtkrc"
+  cp -R "assets${theme}${ELSE_DARK}"                                                  "${themedir}/gtk-2.0/assets"
+  cp -R "menubar-toolbar${ELSE_DARK}.rc"                                              "${themedir}/gtk-2.0/menubar-toolbar.rc"
 
   # Install GTK+ 3.0 Theme
   mkdir -p                                                                            "${themedir}/gtk-3.0"
   cd "${SRC_DIR}/gtk" || return
-  cp -r "assets${theme}"                                                              "${themedir}/gtk-3.0/assets"
-  cp -r "gtk-3.0/gtk${theme}${color}.css"                                             "${themedir}/gtk-3.0/gtk.css"
-  cp -r "gtk-3.0/gtk${theme}-dark.css"                                                "${themedir}/gtk-3.0/gtk-dark.css"
+  cp -R "assets${theme}"                                                              "${themedir}/gtk-3.0/assets"
+  cp -R "gtk-3.0/gtk${theme}${color}.css"                                             "${themedir}/gtk-3.0/gtk.css"
+  cp -R "gtk-3.0/gtk${theme}-dark.css"                                                "${themedir}/gtk-3.0/gtk-dark.css"
 
-  cp -r "thumbnail${theme}${ELSE_DARK}.png"                                           "${themedir}/gtk-3.0/thumbnail.png"
+  cp -R "thumbnail${theme}${ELSE_DARK}.png"                                           "${themedir}/gtk-3.0/thumbnail.png"
 
   # Install GTK+ 4.0 Theme
   mkdir -p                                                                            "${themedir}/gtk-4.0"
-  cp -r "gtk-4.0/gtk${theme}${color}.css"                                             "${themedir}/gtk-4.0/gtk.css"
-  cp -r "gtk-4.0/gtk${theme}-dark.css"                                                "${themedir}/gtk-4.0/gtk-dark.css"
+  cp -R "gtk-4.0/gtk${theme}${color}.css"                                             "${themedir}/gtk-4.0/gtk.css"
+  cp -R "gtk-4.0/gtk${theme}-dark.css"                                                "${themedir}/gtk-4.0/gtk-dark.css"
   cd "${themedir}/gtk-4.0" || return
   ln -sf ../gtk-3.0/assets  assets
   ln -sf ../gtk-3.0/thumbnail.png thumbnail.png
@@ -220,18 +242,18 @@ install() {
   # Install CINNAMON Theme
   mkdir -p                                                                            "${themedir}/cinnamon"
   cd "${SRC_DIR}/cinnamon" || return
-  cp -r "cinnamon${theme}${ELSE_DARK}.css"                                            "${themedir}/cinnamon/cinnamon.css"
-  cp -r "thumbnail${theme}${ELSE_DARK}.png"                                           "${themedir}/cinnamon/thumbnail.png"
+  cp -R "cinnamon${theme}${ELSE_DARK}.css"                                            "${themedir}/cinnamon/cinnamon.css"
+  cp -R "thumbnail${theme}${ELSE_DARK}.png"                                           "${themedir}/cinnamon/thumbnail.png"
 
   cd "${SRC_DIR}/cinnamon/assets${theme}" || return
-  cp -r common-assets/*                                                               "${themedir}/cinnamon"
-  cp -r "assets${ELSE_DARK}"/*                                                        "${themedir}/cinnamon"
+  cp -R common-assets/*                                                               "${themedir}/cinnamon"
+  cp -R "assets${ELSE_DARK}"/*                                                        "${themedir}/cinnamon"
 
   # Install Metacity Theme
   mkdir -p                                                                            "${themedir}/metacity-1"
   cd "${SRC_DIR}/metacity-1" || return
-  cp -r {thumbnail.png,*.svg,metacity-theme-3.xml}                                    "${themedir}/metacity-1"
-  cp -r "metacity-theme-1${theme}.xml"                                                "${themedir}/metacity-1/metacity-theme-1.xml"
+  cp -R {thumbnail.png,*.svg,metacity-theme-3.xml}                                    "${themedir}/metacity-1"
+  cp -R "metacity-theme-1${theme}.xml"                                                "${themedir}/metacity-1/metacity-theme-1.xml"
 
   cd "${themedir}/metacity-1" || return
   ln -s metacity-theme-1.xml metacity-theme-2.xml
@@ -239,60 +261,60 @@ install() {
   # Install xfwm4 Theme
   mkdir -p                                                                            "${themedir}/xfwm4"
   cd "${SRC_DIR}/xfwm4" || return
-  cp -r "assets${theme}${color}"/*.png                                                "${themedir}/xfwm4"
+  cp -R "assets${theme}${color}"/*.png                                                "${themedir}/xfwm4"
 
   if [[ "${color}" == '-light' ]] ; then
-    cp -r "themerc${color}"                                                           "${themedir}/xfwm4/themerc"
+    cp -R "themerc${color}"                                                           "${themedir}/xfwm4/themerc"
   else
-    cp -r "themerc${theme}"                                                           "${themedir}/xfwm4/themerc"
+    cp -R "themerc${theme}"                                                           "${themedir}/xfwm4/themerc"
   fi
 
   # Install xfwm4 hdpi Theme
   mkdir -p                                                                            "${hdpithemedir}/xfwm4"
-  cp -r "assets${theme}-hdpi${color}"/*.png                                           "${hdpithemedir}/xfwm4"
+  cp -R "assets${theme}-hdpi${color}"/*.png                                           "${hdpithemedir}/xfwm4"
 
   if [[ "${color}" == '-light' ]] ; then
-    cp -r "themerc${color}"                                                           "${hdpithemedir}/xfwm4/themerc"
+    cp -R "themerc${color}"                                                           "${hdpithemedir}/xfwm4/themerc"
   else
-    cp -r "themerc${theme}"                                                           "${hdpithemedir}/xfwm4/themerc"
+    cp -R "themerc${theme}"                                                           "${hdpithemedir}/xfwm4/themerc"
   fi
 
   # Install xfwm4 xhdpi Theme
   mkdir -p                                                                            "${xhdpithemedir}/xfwm4"
-  cp -r "assets${theme}-xhdpi${color}"/*.png                                          "${xhdpithemedir}/xfwm4"
+  cp -R "assets${theme}-xhdpi${color}"/*.png                                          "${xhdpithemedir}/xfwm4"
 
   if [[ "${color}" == '-light' ]] ; then
-    cp -r "themerc${color}"                                                           "${xhdpithemedir}/xfwm4/themerc"
+    cp -R "themerc${color}"                                                           "${xhdpithemedir}/xfwm4/themerc"
   else
-    cp -r "themerc${theme}"                                                           "${xhdpithemedir}/xfwm4/themerc"
+    cp -R "themerc${theme}"                                                           "${xhdpithemedir}/xfwm4/themerc"
   fi
 
   # Install openbox Theme
   mkdir -p                                                                            "${themedir}/openbox-3"
   cd "${SRC_DIR}/openbox-3" || return
-  cp -r ./*.xbm                                                                       "${themedir}/openbox-3"
-  cp -r "themerc${theme}${ELSE_DARK}"                                                 "${themedir}/openbox-3/themerc"
+  cp -R ./*.xbm                                                                       "${themedir}/openbox-3"
+  cp -R "themerc${theme}${ELSE_DARK}"                                                 "${themedir}/openbox-3/themerc"
 
   # Install labwc Theme
   mkdir -p                                                                            "${themedir}/labwc"
   cd "${SRC_DIR}/labwc" || return
-  cp -r assets${theme}${ELSE_LIGHT}/*.png                                             "${themedir}/labwc"
-  cp -r "themerc${theme}${ELSE_DARK}${ELSE_LIGHT}"                                    "${themedir}/labwc/themerc"
+  cp -R assets${theme}${ELSE_LIGHT}/*.png                                             "${themedir}/labwc"
+  cp -R "themerc${theme}${ELSE_DARK}${ELSE_LIGHT}"                                    "${themedir}/labwc/themerc"
 
   # Install Unity Theme
   mkdir -p                                                                            "${themedir}/unity"
   cd "${SRC_DIR}" || return
-  cp -r unity                                                                         "${themedir}"
+  cp -R unity                                                                         "${themedir}"
 
   # Install Plank Theme
   mkdir -p                                                                            "${themedir}/plank"
   cd "${SRC_DIR}/plank/${theme#-}${color}" || return
-  cp -r dock.theme                                                                    "${themedir}/plank/"
+  cp -R dock.theme                                                                    "${themedir}/plank/"
 
   # Install GTKSourceView-4 Theme (for gtk+ text editors)
   mkdir -p                                                                            "${DESTDIR}${GTKSV_DIR}/"
   cd "${SRC_DIR}/extra/gtksourceview" || return
-  cp -r ./*.xml                                                                       "${DESTDIR}${GTKSV_DIR}/"
+  cp -R ./*.xml                                                                       "${DESTDIR}${GTKSV_DIR}/"
 
   # Fix permissions to ensure all users can read theme files
   # This is especially important when installing to /usr/share/themes with sudo
@@ -313,7 +335,7 @@ install() {
 }
 
 # GDM theming replaces the shell's theme gresource; the original is kept as .bak
-GS_THEME_FILE="/usr/share/gnome-shell/gnome-shell-theme.gresource"
+GS_THEME_FILE="${SYSTEM_PREFIX}/share/gnome-shell/gnome-shell-theme.gresource"
 
 install_gdm() {
   local theme="${1}"
@@ -353,8 +375,8 @@ install_gdm() {
   # A file only our theme ships, used to tell ours apart from the stock one
   local ours='theme/assets/checkbox.svg'
 
-  # Never let a repeat run capture our own theme as the "original". cp -an
-  # already refuses to clobber an existing backup, but if that backup went
+  # Never let a repeat run capture our own theme as the "original". The backup
+  # step below never replaces an existing backup, but if that backup went
   # missing while our theme is installed there is nothing left to restore.
   if [[ -f "${GS_THEME_FILE}.bak" ]] && gresource list "${GS_THEME_FILE}.bak" | grep -q "${ours}"; then
     echo "'${GS_THEME_FILE}.bak' is a Celestial theme, not the original login screen."
@@ -368,29 +390,38 @@ install_gdm() {
     return
   fi
 
-  # Keep the pristine gresource so we can extract from it and revert later
-  cp -an "${GS_THEME_FILE}" "${GS_THEME_FILE}.bak"
+  # Keep the pristine gresource so we can extract from it and revert later.
+  # An existing backup is never replaced, and if the copy fails we stop here
+  # rather than compile over the only copy of the original.
+  if [[ ! -f "${GS_THEME_FILE}.bak" ]] && ! cp -p "${GS_THEME_FILE}" "${GS_THEME_FILE}.bak"; then
+    rm -f "${GS_THEME_FILE}.bak"
+    echo "Could not back up '${GS_THEME_FILE}', so the login screen was left as it is."
+    exit 1
+  fi
 
   local build
-  build="$(mktemp -d)"
+  if ! build="$(mktemp -d "${TMPDIR:-/tmp}/celestial-gdm.XXXXXX")"; then
+    echo "Could not create a temporary folder, so the login screen was left as it is."
+    exit 1
+  fi
   mkdir -p "${build}/assets"
 
   # Our stylesheet, used for both the light and dark login screens so the
   # variant that was asked for is the one that shows up
   local shell_css="${SRC_DIR}/gnome-shell/${SHELL_VERSION}/gnome-shell${theme}${ELSE_DARK}.css"
-  cp -a "${shell_css}" "${build}/gnome-shell-light.css"
-  cp -a "${shell_css}" "${build}/gnome-shell-dark.css"
+  cp "${shell_css}" "${build}/gnome-shell-light.css"
+  cp "${shell_css}" "${build}/gnome-shell-dark.css"
 
   # Assets our stylesheet references
-  cp -a "${SRC_DIR}/gnome-shell/assets${ELSE_DARK}/checkbox-off.svg"          "${build}/assets/checkbox-off.svg"
-  cp -a "${SRC_DIR}/gnome-shell/assets${ELSE_DARK}/toggle-off.svg"            "${build}/assets/toggle-off.svg"
-  cp -a "${SRC_DIR}/gnome-shell/common-assets/window-close-symbolic.svg"      "${build}/assets/window-close-symbolic.svg"
-  cp -a "${SRC_DIR}/gnome-shell/theme-assets/checkbox${theme}.svg"            "${build}/assets/checkbox.svg"
-  cp -a "${SRC_DIR}/gnome-shell/theme-assets/toggle-on${theme}${ELSE_DARK}.svg" "${build}/assets/toggle-on.svg"
-  cp -a "${SRC_DIR}/gnome-shell/common-assets/dash-placeholder.svg"           "${build}/dash-placeholder.svg"
-  cp -a "${SRC_DIR}/gnome-shell/assets${ELSE_DARK}/calendar-today.svg"        "${build}/calendar-today.svg"
-  cp -a "${SRC_DIR}/gnome-shell/gnome-shell-start.svg"                        "${build}/gnome-shell-start.svg"
-  cp -a "${SRC_DIR}/gnome-shell/pad-osd.css"                                  "${build}/pad-osd.css"
+  cp "${SRC_DIR}/gnome-shell/assets${ELSE_DARK}/checkbox-off.svg"          "${build}/assets/checkbox-off.svg"
+  cp "${SRC_DIR}/gnome-shell/assets${ELSE_DARK}/toggle-off.svg"            "${build}/assets/toggle-off.svg"
+  cp "${SRC_DIR}/gnome-shell/common-assets/window-close-symbolic.svg"      "${build}/assets/window-close-symbolic.svg"
+  cp "${SRC_DIR}/gnome-shell/theme-assets/checkbox${theme}.svg"            "${build}/assets/checkbox.svg"
+  cp "${SRC_DIR}/gnome-shell/theme-assets/toggle-on${theme}${ELSE_DARK}.svg" "${build}/assets/toggle-on.svg"
+  cp "${SRC_DIR}/gnome-shell/common-assets/dash-placeholder.svg"           "${build}/dash-placeholder.svg"
+  cp "${SRC_DIR}/gnome-shell/assets${ELSE_DARK}/calendar-today.svg"        "${build}/calendar-today.svg"
+  cp "${SRC_DIR}/gnome-shell/gnome-shell-start.svg"                        "${build}/gnome-shell-start.svg"
+  cp "${SRC_DIR}/gnome-shell/pad-osd.css"                                  "${build}/pad-osd.css"
 
   # Files we do not theme are taken from the stock gresource, so the
   # high contrast stylesheet keeps working for anyone who relies on it
@@ -696,11 +727,11 @@ uninstall() {
   local color_cap=""
 
   if [[ -n "${theme}" ]]; then
-    theme_cap="-$(echo "${theme#-}" | sed 's/.*/\u&/')"
+    theme_cap="-$(capitalize "${theme#-}")"
   fi
 
   if [[ -n "${color}" ]]; then
-    color_cap="-$(echo "${color#-}" | sed 's/.*/\u&/')"
+    color_cap="-$(capitalize "${color#-}")"
   fi
 
   local THEME_DIR="${DESTDIR}${dest}/${name}${theme_cap}${color_cap}"
@@ -726,11 +757,11 @@ install_kvantum() {
   local color_cap=""
 
   if [[ -n "${theme}" ]]; then
-    theme_cap="-$(echo "${theme#-}" | sed 's/.*/\u&/')"
+    theme_cap="-$(capitalize "${theme#-}")"
   fi
 
   if [[ -n "${color}" ]]; then
-    color_cap="-$(echo "${color#-}" | sed 's/.*/\u&/')"
+    color_cap="-$(capitalize "${color#-}")"
   fi
 
   local kvantum_name="${name}${theme_cap}${color_cap}"
@@ -746,7 +777,7 @@ install_kvantum() {
   echo "Installing Kvantum theme '${kvantum_name}'..."
   mkdir -p "${DESTDIR}${KVANTUM_DIR}"
   [[ -d "${kvantum_dest}" ]] && rm -rf "${kvantum_dest}"
-  cp -r "${kvantum_src}" "${kvantum_dest}"
+  cp -R "${kvantum_src}" "${kvantum_dest}"
 }
 
 uninstall_kvantum() {
@@ -759,11 +790,11 @@ uninstall_kvantum() {
   local color_cap=""
 
   if [[ -n "${theme}" ]]; then
-    theme_cap="-$(echo "${theme#-}" | sed 's/.*/\u&/')"
+    theme_cap="-$(capitalize "${theme#-}")"
   fi
 
   if [[ -n "${color}" ]]; then
-    color_cap="-$(echo "${color#-}" | sed 's/.*/\u&/')"
+    color_cap="-$(capitalize "${color#-}")"
   fi
 
   local kvantum_name="${name}${theme_cap}${color_cap}"
@@ -813,11 +844,11 @@ install_kde_variant() {
   local color_cap=""
 
   if [[ -n "${theme}" ]]; then
-    theme_cap="-$(echo "${theme#-}" | sed 's/.*/\u&/')"
+    theme_cap="-$(capitalize "${theme#-}")"
   fi
 
   if [[ -n "${color}" ]]; then
-    color_cap="-$(echo "${color#-}" | sed 's/.*/\u&/')"
+    color_cap="-$(capitalize "${color#-}")"
   fi
 
   local variant="${name}${theme_cap}${color_cap}"
@@ -837,7 +868,7 @@ install_kde_variant() {
   if [[ -d "${lnf_src}" ]]; then
     local lnf_dest="${DESTDIR}${PLASMA_LNF_DIR}/${lnf_id}"
     [[ -d "${lnf_dest}" ]] && rm -rf "${lnf_dest}"
-    cp -r "${lnf_src}" "${lnf_dest}"
+    cp -R "${lnf_src}" "${lnf_dest}"
     echo "  Installed global theme ${lnf_id}"
   else
     echo "Warning: global theme '${lnf_id}' not found, skipping..."
@@ -848,7 +879,7 @@ install_kde_variant() {
   if [[ -d "${aur_src}" ]]; then
     local aur_dest="${DESTDIR}${AURORAE_DIR}/${variant}"
     [[ -d "${aur_dest}" ]] && rm -rf "${aur_dest}"
-    cp -r "${aur_src}" "${aur_dest}"
+    cp -R "${aur_src}" "${aur_dest}"
     echo "  Installed window decoration ${variant}"
   else
     echo "Warning: window decoration '${variant}' not found, skipping..."
@@ -859,7 +890,7 @@ install_kde_variant() {
   if [[ -d "${dt_src}" ]]; then
     local dt_dest="${DESTDIR}${PLASMA_THEME_DIR}/${variant}"
     [[ -d "${dt_dest}" ]] && rm -rf "${dt_dest}"
-    cp -r "${dt_src}" "${dt_dest}"
+    cp -R "${dt_src}" "${dt_dest}"
     echo "  Installed Plasma desktop theme ${variant}"
   else
     echo "Warning: Plasma desktop theme '${variant}' not found, skipping..."
@@ -875,11 +906,11 @@ uninstall_kde_variant() {
   local color_cap=""
 
   if [[ -n "${theme}" ]]; then
-    theme_cap="-$(echo "${theme#-}" | sed 's/.*/\u&/')"
+    theme_cap="-$(capitalize "${theme#-}")"
   fi
 
   if [[ -n "${color}" ]]; then
-    color_cap="-$(echo "${color#-}" | sed 's/.*/\u&/')"
+    color_cap="-$(capitalize "${color#-}")"
   fi
 
   local variant="${name}${theme_cap}${color_cap}"
@@ -1069,7 +1100,7 @@ install_background() {
   # Remove leading dash from theme name
   local theme_name="${theme#-}"
   local theme_cap
-  theme_cap="$(echo "${theme_name}" | sed 's/.*/\u&/')"
+  theme_cap="$(capitalize "${theme_name}")"
 
   local bg_src="${SRC_DIR}/extra/backgrounds/${theme_name}"
 
@@ -1084,7 +1115,7 @@ install_background() {
   mkdir -p "${DESTDIR}${bg_dest}/${theme_name}"
 
   # Copy background files
-  cp -r "${bg_src}"/*.webp "${DESTDIR}${bg_dest}/${theme_name}/" 2>/dev/null || {
+  cp -R "${bg_src}"/*.webp "${DESTDIR}${bg_dest}/${theme_name}/" 2>/dev/null || {
     echo "Warning: No background images found in ${bg_src}"
     return
   }
@@ -1182,7 +1213,7 @@ uninstall_background() {
   # Remove leading dash from theme name
   local theme_name="${theme#-}"
   local theme_cap
-  theme_cap="$(echo "${theme_name}" | sed 's/.*/\u&/')"
+  theme_cap="$(capitalize "${theme_name}")"
 
   echo "Removing ${theme_cap} backgrounds..."
 
@@ -1245,11 +1276,11 @@ link_libadwaita() {
   local color_cap=""
 
   if [[ -n "${theme}" ]]; then
-    theme_cap="-$(echo "${theme#-}" | sed 's/.*/\u&/')"
+    theme_cap="-$(capitalize "${theme#-}")"
   fi
 
   if [[ -n "${lcolor}" ]]; then
-    color_cap="-$(echo "${lcolor#-}" | sed 's/.*/\u&/')"
+    color_cap="-$(capitalize "${lcolor#-}")"
   fi
 
   # Skip libadwaita linking when DESTDIR is set (packaging mode)
@@ -1419,7 +1450,7 @@ two_mode_variants() {
 
 # A variant as words, so sea-dark becomes Sea Dark.
 variant_title() {
-  echo "$1" | sed 's/-/ /; s/\b./\u&/g'
+  echo "$(capitalize "${1%%-*}") $(capitalize "${1#*-}")"
 }
 
 # A system-wide install stages themes the app does not read, so say where a
@@ -1431,8 +1462,9 @@ print_link_note() {
 }
 
 # Remove an app's shared folder, then the shared folder itself, once empty.
+# rmdir already leaves a folder that still has files, so its error is dropped.
 remove_empty_share_dir() {
-  rmdir --ignore-fail-on-non-empty "${DESTDIR}${SHARE_DIR}/$1" "${DESTDIR}${SHARE_DIR}" 2>/dev/null
+  rmdir "${DESTDIR}${SHARE_DIR}/$1" "${DESTDIR}${SHARE_DIR}" 2>/dev/null || true
 }
 
 install_ttk() {
@@ -1494,10 +1526,14 @@ install_ttk() {
 
   if [[ "${UID}" -ne "${ROOT_UID}" ]]; then
     echo "Per-user install: Tcl does not search \$HOME, so add this directory"
-    echo "to TCLLIBPATH somewhere your desktop session reads, for example"
+    echo "to TCLLIBPATH where your desktop session reads it. With systemd,"
+    echo "GNOME, Plasma, and desktops started from GDM read"
     echo "  ~/.config/environment.d/celestial-ttk.conf:"
     echo "    TCLLIBPATH=${TTK_DIR}"
-    echo "A shell profile is not enough; menu-launched apps do not read it."
+    echo "Other setups need it exported from ~/.xprofile (~/.xsessionrc for"
+    echo "LightDM on Debian) or ~/.xinitrc; see src/extra/ttk/README.md."
+    echo "Setting it in ~/.bashrc is not reliable; many login managers never read it."
+    echo "Installing as root (sudo ./install.sh --ttk) needs none of this."
   fi
 
   echo "Then select a theme for all Tk apps with:"
@@ -1734,16 +1770,17 @@ install_sddm() {
 
   mkdir -p "${DESTDIR}${SDDM_THEME_DIR}"
 
-  local color theme theme_cap color_cap sddm_dest sddm_bg
+  local color theme theme_cap color_cap sddm_src sddm_dest sddm_bg
   for color in "${color_list[@]}"; do
     for theme in "${theme_list[@]}"; do
-      theme_cap="-$(echo "${theme#-}" | sed 's/.*/\u&/')"
+      theme_cap="-$(capitalize "${theme#-}")"
       color_cap=""
-      [[ -n "${color}" ]] && color_cap="-$(echo "${color#-}" | sed 's/.*/\u&/')"
+      [[ -n "${color}" ]] && color_cap="-$(capitalize "${color#-}")"
 
+      sddm_src="${SRC_DIR}/kde/sddm/Celestial${theme_cap}${color_cap}"
       sddm_dest="${DESTDIR}${SDDM_THEME_DIR}/Celestial${theme_cap}${color_cap}"
       [[ -d "${sddm_dest}" ]] && rm -rf "${sddm_dest}"
-      cp -r "${SRC_DIR}/kde/sddm/Celestial${theme_cap}${color_cap}" "${sddm_dest}"
+      cp -R "${sddm_src}" "${sddm_dest}"
 
       # Default the login background to the variant's global theme wallpaper.
       # The image is bundled into the theme because the greeter cannot read
@@ -1757,8 +1794,12 @@ install_sddm() {
       esac
       if [[ -f "${SRC_DIR}/extra/backgrounds/${sddm_bg}" ]]; then
         cp "${SRC_DIR}/extra/backgrounds/${sddm_bg}" "${sddm_dest}/background.webp"
-        sed -i 's/^type=color$/type=image/' "${sddm_dest}/theme.conf"
-        echo "background=${SDDM_THEME_DIR}/Celestial${theme_cap}${color_cap}/background.webp" >> "${sddm_dest}/theme.conf"
+        # Written whole from the source copy, because sed -i takes a
+        # different argument on the BSDs
+        {
+          sed 's/^type=color$/type=image/' "${sddm_src}/theme.conf"
+          echo "background=${SDDM_THEME_DIR}/Celestial${theme_cap}${color_cap}/background.webp"
+        } > "${sddm_dest}/theme.conf"
       fi
 
       echo "Installed ${sddm_dest}"
@@ -1790,9 +1831,9 @@ uninstall_sddm() {
   local color theme theme_cap color_cap
   for color in "${color_list[@]}"; do
     for theme in "${theme_list[@]}"; do
-      theme_cap="-$(echo "${theme#-}" | sed 's/.*/\u&/')"
+      theme_cap="-$(capitalize "${theme#-}")"
       color_cap=""
-      [[ -n "${color}" ]] && color_cap="-$(echo "${color#-}" | sed 's/.*/\u&/')"
+      [[ -n "${color}" ]] && color_cap="-$(capitalize "${color#-}")"
 
       rm -rf "${DESTDIR}${SDDM_THEME_DIR}/Celestial${theme_cap}${color_cap}"
       echo "Removed ${DESTDIR}${SDDM_THEME_DIR}/Celestial${theme_cap}${color_cap}"
@@ -1866,7 +1907,7 @@ install_cursors() {
   mkdir -p "${cursor_dest}"
 
   # Copy cursor files
-  cp -r "${cursor_src}"/* "${cursor_dest}/"
+  cp -R "${cursor_src}"/* "${cursor_dest}/"
 
   echo "Celestial cursor theme installed to ${cursor_dest}"
 }

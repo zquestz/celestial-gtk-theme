@@ -215,7 +215,7 @@ CI (`.github/workflows/verify.yml`) reruns `parse_sass.sh`, `src/kde/render.sh`,
 
 ### Extras Without an Install Location
 
-Some apps have no system theme location, or no theme folder at all. Their themes go in the shared folder, `SHARE_DIR` in `install.sh`: `~/.local/share/celestial/<app>/` for users and `/usr/share/celestial/<app>/` for root. Each app has its own flag, and `remove_empty_share_dir` cleans up on removal. Two-mode extras can use `two_mode_variants`, which applies `-t` and `-c` and resolves Standard to Light. See [Shared Theme Folder](INSTALL.md#shared-theme-folder) for what users do next.
+Some apps have no system theme location, or no theme folder at all. Their themes go in the shared folder, `SHARE_DIR` in `install.sh`: `~/.local/share/celestial/<app>/` for users and `/usr/share/celestial/<app>/` for root, where `/usr` is `SYSTEM_PREFIX` (`/usr/local` or `/usr/pkg` on the BSDs). Each app has its own flag, and `remove_empty_share_dir` cleans up on removal. Two-mode extras can use `two_mode_variants`, which applies `-t` and `-c` and resolves Standard to Light. See [Shared Theme Folder](INSTALL.md#shared-theme-folder) for what users do next.
 
 ## Working with SCSS
 
@@ -556,6 +556,10 @@ Add comments for:
   margin: 0 2px;
 }
 ```
+
+### Installer Portability
+
+`install.sh` also runs on FreeBSD and the other BSDs, so it sticks to POSIX tools and options. GNU-only forms break there: `sed -i`, sed escapes such as `\u`, and long options such as `rmdir --ignore-fail-on-non-empty`. Copy folders with `cp -R`, since `cp -r` follows symlinks on FreeBSD, and give `mktemp` a template. Build system-wide paths on `SYSTEM_PREFIX` rather than a hardcoded `/usr`. The one exception is Cinnamon's background list, which Cinnamon only reads from `/usr/share`. Before adding a system-wide path, check where the app looks on each BSD. OpenBSD's Tcl, for example, only searches `/usr/local/lib/tcl`, so the Tk themes go there instead of `/usr/local/lib`.
 
 ## Additional Resources
 

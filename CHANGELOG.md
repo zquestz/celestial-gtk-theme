@@ -5,6 +5,15 @@ All notable changes to the Celestial GTK Theme will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.3] - 2026-12-20
+
+### Fixed
+
+- The installer now works on FreeBSD and the other BSDs. Themes get their proper names instead of ones like `Celestial-usea`, so `--kde`, `--kvantum`, `--sddm`, `--spotifast`, and `--telegram` find their files, and `-r` removes the empty shared folders. If you installed on a BSD with an earlier version, remove it with that version's `-r` before updating
+- System-wide installs on the BSDs go under `/usr/local` (`/usr/pkg` on NetBSD), where their desktops look for themes, instead of `/usr`. Cinnamon's background list stays in `/usr/share`, the only place Cinnamon reads it
+- `-g` stops if it cannot back up the original login screen theme, rather than compiling over the only copy
+- The per-user `--ttk` instructions no longer suggest `environment.d` where it has no effect, such as Xfce, MATE, or Cinnamon started from LightDM or SDDM, or any desktop on the BSDs
+
 ## [1.8.2] - 2026-11-11
 
 ### Fixed
@@ -440,6 +449,7 @@ Initial release of Celestial GTK Theme.
   - Development guide (HACKING.md)
   - Asset generation guides in component directories
 
+[1.8.3]: https://github.com/zquestz/celestial-gtk-theme/releases/tag/1.8.3
 [1.8.2]: https://github.com/zquestz/celestial-gtk-theme/releases/tag/1.8.2
 [1.8.1]: https://github.com/zquestz/celestial-gtk-theme/releases/tag/1.8.1
 [1.8.0]: https://github.com/zquestz/celestial-gtk-theme/releases/tag/1.8.0

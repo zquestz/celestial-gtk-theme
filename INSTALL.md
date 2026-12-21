@@ -6,6 +6,7 @@ This guide covers installation, customization, and application of the Celestial 
 
 ### Required Dependencies
 
+- `bash` (runs the installer; preinstalled on most Linux systems, see below for the BSDs)
 - `gtk-murrine-engine` (GTK2 engine)
 - `gtk2-engines-pixbuf` or `gtk-engines`
 
@@ -43,6 +44,16 @@ sudo pacman -S gtk-engine-murrine gtk-engines
 sudo eopkg it gtk2-engine-murrine gtk-engines
 ```
 
+**FreeBSD, OpenBSD, NetBSD, and DragonFly:**
+
+The installer needs `bash`, which these systems do not include by default. Install it as root:
+
+```bash
+pkg install bash      # FreeBSD and DragonFly
+pkg_add bash          # OpenBSD
+pkgin install bash    # NetBSD
+```
+
 ## Quick Install
 
 1. **Clone the repository:**
@@ -58,7 +69,7 @@ cd celestial-gtk-theme
 ./install.sh
 ```
 
-This will install all theme variants to `~/.themes/` (user) or `/usr/share/themes/` (system-wide if run with sudo).
+This will install all theme variants to `~/.themes/` (user) or `/usr/share/themes/` (system-wide if run with sudo). On the BSDs, see [System-Wide Installation](#system-wide-installation) for the system-wide paths.
 
 ## Customization Options
 
@@ -290,7 +301,7 @@ Pair it with `--kde` for the complete look. It stays a separate flag because the
 Some apps have no system theme location, or no theme folder at all, so their themes go in a shared folder:
 
 - `~/.local/share/celestial/<app>/` for a user install
-- `/usr/share/celestial/<app>/` for a system-wide install
+- `/usr/share/celestial/<app>/` for a system-wide install (on the BSDs, see [System-Wide Installation](#system-wide-installation))
 
 Like every install flag, these also install the matching GTK themes, system-wide if you use `sudo`. Use `-t` and `-c` to narrow them.
 
@@ -525,7 +536,7 @@ sudo flatpak override --filesystem=/usr/share/themes
 
 1. Make sure you've installed to the correct directory:
    - User themes: `~/.themes/`
-   - System themes: `/usr/share/themes/`
+   - System themes: `/usr/share/themes/` (`/usr/local/share/themes/` on FreeBSD, OpenBSD, and DragonFly, `/usr/pkg/share/themes/` on NetBSD)
 
 2. Restart your session or reload the theme manager
 
@@ -600,6 +611,8 @@ sudo ./install.sh
 
 This will install to `/usr/share/themes/` instead of `~/.themes/`.
 
+On FreeBSD, OpenBSD, and DragonFly, system-wide installs use `/usr/local` in place of `/usr`, and NetBSD uses `/usr/pkg`, matching where those systems install desktop packages. Every system-wide path in this guide changes the same way, so the themes go in `/usr/local/share/themes/` or `/usr/pkg/share/themes/`.
+
 ### Custom Theme Name
 
 If you want to install with a different name (useful for testing):
@@ -641,7 +654,7 @@ After installation, backgrounds will appear in your desktop environment's wallpa
 
 - **GNOME**: Settings > Background
 - **Xfce**: Settings Manager > Desktop > Background
-- **Cinnamon**: System Settings > Backgrounds
+- **Cinnamon**: System Settings > Backgrounds. Cinnamon only lists them after a system-wide install; after a user install, add a color's folder there with the **+** button, such as `~/.local/share/backgrounds/celestial/azul/`
 - **MATE**: System Settings > Appearance > Background
 
 Backgrounds are grouped by theme color (e.g., "Azul Space" and "Azul Ice" appear together). This allows you to use slideshow mode to automatically rotate through color-coordinated wallpapers!
