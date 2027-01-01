@@ -3165,8 +3165,11 @@ popover.menu {
     margin-right: -2px;
   }
 
-  // menu buttons
-  modelbutton.flat {
+  // menu buttons. Some apps build menus by hand from plain modelbutton nodes
+  // without .flat (Lutris, for one), so those get the same look. :not(.flat)
+  // keeps the precedence of .flat, so dropdown menus still use this padding.
+  modelbutton.flat,
+  modelbutton:not(.flat) {
     min-height: 30px;
     min-width: 40px;
     padding: 0 $_menu_padding;

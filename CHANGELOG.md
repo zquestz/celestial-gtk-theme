@@ -5,6 +5,12 @@ All notable changes to the Celestial GTK Theme will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.4] - 2026-12-31
+
+### Fixed
+
+- GTK 4 menus that apps build by hand, such as Lutris's right-click menu, get the same item height, padding, and hover highlight as other menus
+
 ## [1.8.3] - 2026-12-20
 
 ### Fixed
@@ -449,6 +455,7 @@ Initial release of Celestial GTK Theme.
   - Development guide (HACKING.md)
   - Asset generation guides in component directories
 
+[1.8.4]: https://github.com/zquestz/celestial-gtk-theme/releases/tag/1.8.4
 [1.8.3]: https://github.com/zquestz/celestial-gtk-theme/releases/tag/1.8.3
 [1.8.2]: https://github.com/zquestz/celestial-gtk-theme/releases/tag/1.8.2
 [1.8.1]: https://github.com/zquestz/celestial-gtk-theme/releases/tag/1.8.1

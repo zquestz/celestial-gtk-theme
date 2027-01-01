@@ -1,7 +1,7 @@
 #! /usr/bin/env bash
 # shellcheck disable=SC2086
 # Celestial GTK Theme Installer
-# Version: 1.8.3
+# Version: 1.8.4
 
 ROOT_UID=0
 DEST_DIR=
@@ -109,7 +109,7 @@ THEME_VARIANTS=('-sea' '-aliz' '-azul' '-pueril')
 SHELL_VERSION=""
 
 usage() {
-  printf "%s\n" "Celestial GTK Theme Installer v1.8.3"
+  printf "%s\n" "Celestial GTK Theme Installer v1.8.4"
   printf "%s\n" "Usage: $0 [OPTIONS...]"
   printf "\n%s\n" "OPTIONS:"
   printf "  %-25s%s\n" "-d, --dest DIR" "Destination directory (Default: ${DEST_DIR})"

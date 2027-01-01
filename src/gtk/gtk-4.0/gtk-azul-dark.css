@@ -1706,7 +1706,8 @@ spinbutton.vertical.linked > text:only-child, .linked.vertical > spinbutton:only
 
 tabbar tab button.image-button:active,
 dnd tab button.image-button:active, tabbar tab button.image-button:hover,
-dnd tab button.image-button:hover, .app-notification button.flat, notebook > header > tabs > tab button.flat:active, notebook > header > tabs > tab button.flat:active:hover, notebook > header > tabs > tab button.flat:hover, popover.menu modelbutton.flat, button.link, button.link:hover, button.link:active, button.link:checked, popover.menu box.circular-buttons button.circular.image-button.model,
+dnd tab button.image-button:hover, .app-notification button.flat, notebook > header > tabs > tab button.flat:active, notebook > header > tabs > tab button.flat:active:hover, notebook > header > tabs > tab button.flat:hover, popover.menu modelbutton.flat,
+popover.menu modelbutton:not(.flat), button.link, button.link:hover, button.link:active, button.link:checked, popover.menu box.circular-buttons button.circular.image-button.model,
 list > row button.image-button:not(.flat) {
   border-color: transparent;
   background-color: transparent;
@@ -3464,7 +3465,8 @@ popover.menu check.right {
   margin-right: -2px;
 }
 
-popover.menu modelbutton.flat {
+popover.menu modelbutton.flat,
+popover.menu modelbutton:not(.flat) {
   min-height: 30px;
   min-width: 40px;
   padding: 0 6px;
@@ -3472,37 +3474,48 @@ popover.menu modelbutton.flat {
   border-radius: 2px;
 }
 
-popover.menu modelbutton.flat:hover, popover.menu modelbutton.flat:selected {
+popover.menu modelbutton.flat:hover, popover.menu modelbutton.flat:selected,
+popover.menu modelbutton:not(.flat):hover,
+popover.menu modelbutton:not(.flat):selected {
   background-color: rgba(255, 255, 255, 0.07);
   color: #bbc3c8;
 }
 
-popover.menu modelbutton.flat:active, popover.menu modelbutton.flat:selected:active {
+popover.menu modelbutton.flat:active, popover.menu modelbutton.flat:selected:active,
+popover.menu modelbutton:not(.flat):active,
+popover.menu modelbutton:not(.flat):selected:active {
   color: #bbc3c8;
   background-color: rgba(255, 255, 255, 0.12);
   transition: all 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-popover.menu modelbutton.flat:disabled {
+popover.menu modelbutton.flat:disabled,
+popover.menu modelbutton:not(.flat):disabled {
   color: rgba(187, 195, 200, 0.45);
 }
 
-popover.menu modelbutton.flat arrow {
+popover.menu modelbutton.flat arrow,
+popover.menu modelbutton:not(.flat) arrow {
   background: none;
   min-width: 16px;
   min-height: 16px;
   opacity: 0.3;
 }
 
-popover.menu modelbutton.flat arrow:hover, popover.menu modelbutton.flat arrow:selected, popover.menu modelbutton.flat arrow:focus {
+popover.menu modelbutton.flat arrow:hover, popover.menu modelbutton.flat arrow:selected, popover.menu modelbutton.flat arrow:focus,
+popover.menu modelbutton:not(.flat) arrow:hover,
+popover.menu modelbutton:not(.flat) arrow:selected,
+popover.menu modelbutton:not(.flat) arrow:focus {
   background: none;
 }
 
-popover.menu modelbutton.flat arrow.left {
+popover.menu modelbutton.flat arrow.left,
+popover.menu modelbutton:not(.flat) arrow.left {
   -gtk-icon-source: -gtk-icontheme("go-previous-symbolic");
 }
 
-popover.menu modelbutton.flat arrow.right {
+popover.menu modelbutton.flat arrow.right,
+popover.menu modelbutton:not(.flat) arrow.right {
   -gtk-icon-source: -gtk-icontheme("go-next-symbolic");
 }
 
